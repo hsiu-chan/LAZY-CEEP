@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LAZY CEEP
 // @namespace    https://ceep2.tmu.edu.tw/
-// @version      1.1.4
+// @version      1.1.5
 // @description  北醫 CEEP2 牙科實習表單自動填寫助手（支援 DC2、DC3、牙科門診教學紀錄表、全人課後自評表，支援 UTF-8/Big5 自動辨識與多筆病歷匯入）
 // @match        https://ceep2.tmu.edu.tw/admin/common/form/write/*
 // @updateURL    https://raw.githubusercontent.com/hsiu-chan/LAZY-CEEP/main/dist/LAZY-CEEP.user.js
@@ -1340,7 +1340,7 @@
     }
 
     if (formType === 'OUTPATIENT_HOLISTIC') {
-      const mrnAndMasked = [parsedCase.mrn, parsedCase.maskedName].filter(Boolean).join('，');
+      const mrnAndName = [parsedCase.mrn, parsedCase.patientName].filter(Boolean).join('，');
       const briefCase = [parsedCase.subjective, parsedCase.history].filter(Boolean).join('\n\n');
       const clinicalFindings = [
         parsedCase.objective,
@@ -1363,7 +1363,7 @@
         { type: 'radio', name: 'form_question[1][4][]', value: sessionVal },
         { type: 'checkbox', name: 'form_question[2][1][]', value: settings.teachingTopics },
         { type: 'radio', name: 'form_question[2][2][]', value: settings.feedbackDuration },
-        { type: 'tinymce', name: 'form_question[3][1]', value: mrnAndMasked },
+        { type: 'tinymce', name: 'form_question[3][1]', value: mrnAndName },
         { type: 'tinymce', name: 'form_question[3][2]', value: briefCase },
         { type: 'tinymce', name: 'form_question[3][3]', value: clinicalFindings },
         { type: 'tinymce', name: 'form_question[3][4]', value: psychoWithDate },
@@ -1436,7 +1436,7 @@
     drawer.className = 'ceep2-drawer';
     drawer.innerHTML = `
       <div class="ceep2-header">
-        <span class="ceep2-title">LAZY CEEP v1.1.4</span>
+        <span class="ceep2-title">LAZY CEEP v1.1.5</span>
         <div class="ceep2-header-right">
           <span class="ceep2-badge">${FORM_LABELS[formType] || formType}</span>
           <button type="button" class="ceep2-settings-btn" id="ceep2-settings-toggle" title="預設值與 API 設定">⚙</button>
