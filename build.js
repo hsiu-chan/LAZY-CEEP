@@ -96,6 +96,7 @@ const userscriptHeader = `// ==UserScript==
 // @namespace    https://ceep2.tmu.edu.tw/
 // @version      ${version}
 // @description  ${baseManifest.description}
+// @icon         https://raw.githubusercontent.com/hsiu-chan/LAZY-CEEP/main/src/icons/icon128.png
 // @match        https://ceep2.tmu.edu.tw/admin/common/form/write/*
 // @updateURL    https://raw.githubusercontent.com/hsiu-chan/LAZY-CEEP/main/dist/LAZY-CEEP.user.js
 // @downloadURL  https://raw.githubusercontent.com/hsiu-chan/LAZY-CEEP/main/dist/LAZY-CEEP.user.js
