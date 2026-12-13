@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LAZY CEEP
 // @namespace    https://ceep2.tmu.edu.tw/
-// @version      1.1.6
+// @version      1.1.7
 // @description  北醫 CEEP2 牙科實習表單自動填寫助手（支援 DC2、DC3、牙科門診教學紀錄表、全人課後自評表，支援 UTF-8/Big5 自動辨識與多筆病歷匯入）
 // @icon         https://raw.githubusercontent.com/hsiu-chan/LAZY-CEEP/main/src/icons/icon128.png
 // @match        https://ceep2.tmu.edu.tw/admin/common/form/write/*
@@ -1437,7 +1437,7 @@
     drawer.className = 'ceep2-drawer';
     drawer.innerHTML = `
       <div class="ceep2-header">
-        <span class="ceep2-title">LAZY CEEP v1.1.6</span>
+        <span class="ceep2-title">LAZY CEEP v1.1.7</span>
         <div class="ceep2-header-right">
           <span class="ceep2-badge">${FORM_LABELS[formType] || formType}</span>
           <button type="button" class="ceep2-settings-btn" id="ceep2-settings-toggle" title="預設值與 API 設定">⚙</button>
