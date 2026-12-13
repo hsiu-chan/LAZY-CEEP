@@ -5,6 +5,7 @@
     departments: ['8'],
     location: '牙科部兒童牙科',
     bedNo: '門診（兒童牙科）',
+    autoInferDept: true,
     teachingTopics: ['1', '3', '4'],
     feedbackDuration: '1',
     coreCompetencies: ['1', '2', '4'],
@@ -47,6 +48,7 @@
     document.getElementById('dept').value = (s.departments && s.departments[0]) || '8';
     document.getElementById('location').value = s.location || '牙科部兒童牙科';
     document.getElementById('bedNo').value = s.bedNo || '門診（兒童牙科）';
+    document.getElementById('autoInferDept').checked = s.autoInferDept !== false;
     setCheckedValues('topics', s.teachingTopics);
     document.getElementById('duration').value = s.feedbackDuration || '1';
     setCheckedValues('competencies', s.coreCompetencies);
@@ -58,6 +60,7 @@
       departments: [document.getElementById('dept').value],
       location: document.getElementById('location').value.trim() || '牙科部兒童牙科',
       bedNo: document.getElementById('bedNo').value.trim() || '門診（兒童牙科）',
+      autoInferDept: document.getElementById('autoInferDept').checked,
       teachingTopics: getCheckedValues('topics'),
       feedbackDuration: document.getElementById('duration').value,
       coreCompetencies: getCheckedValues('competencies'),

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LAZY CEEP
 // @namespace    https://ceep2.tmu.edu.tw/
-// @version      1.1.3
+// @version      1.1.4
 // @description  北醫 CEEP2 牙科實習表單自動填寫助手（支援 DC2、DC3、牙科門診教學紀錄表、全人課後自評表，支援 UTF-8/Big5 自動辨識與多筆病歷匯入）
 // @match        https://ceep2.tmu.edu.tw/admin/common/form/write/*
 // @updateURL    https://raw.githubusercontent.com/hsiu-chan/LAZY-CEEP/main/dist/LAZY-CEEP.user.js
@@ -16,7 +16,7 @@
 // ==/UserScript==
 
 (function () {
-  var css = "#ceep2-autofill-root {\n  position: fixed;\n  top: 76px;\n  right: 0;\n  z-index: 999999;\n  font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Microsoft JhengHei\", sans-serif;\n  font-size: 13px;\n  color: #1f2937;\n}\n\n#ceep2-autofill-root * {\n  box-sizing: border-box;\n}\n\n.ceep2-toggle-tab {\n  position: absolute;\n  left: -40px;\n  top: 12px;\n  width: 40px;\n  padding: 12px 6px;\n  background: #0f766e;\n  color: #fff;\n  border: none;\n  border-radius: 8px 0 0 8px;\n  cursor: pointer;\n  writing-mode: vertical-rl;\n  text-orientation: upright;\n  letter-spacing: 2px;\n  font-weight: 600;\n  box-shadow: -2px 2px 8px rgba(0, 0, 0, 0.2);\n}\n\n.ceep2-toggle-tab:hover {\n  background: #0d9488;\n}\n\n.ceep2-drawer {\n  width: min(380px, calc(100vw - 44px));\n  max-height: calc(100dvh - 88px);\n  background: #ffffff;\n  border: 1px solid #d1d5db;\n  border-right: none;\n  border-radius: 10px 0 0 10px;\n  box-shadow: -4px 4px 20px rgba(0, 0, 0, 0.16);\n  display: flex;\n  flex-direction: column;\n  transition: transform 0.2s ease;\n}\n\n#ceep2-autofill-root.collapsed .ceep2-drawer {\n  display: none;\n}\n\n.ceep2-header {\n  padding: 10px 14px;\n  background: #0f766e;\n  color: #fff;\n  border-radius: 10px 0 0 0;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n}\n\n.ceep2-title {\n  font-weight: 700;\n  font-size: 14px;\n}\n\n.ceep2-badge {\n  background: rgba(255, 255, 255, 0.2);\n  padding: 2px 8px;\n  border-radius: 999px;\n  font-size: 11px;\n  white-space: nowrap;\n}\n\n.ceep2-header-right {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n}\n\n.ceep2-settings-btn {\n  background: rgba(255, 255, 255, 0.18);\n  color: #fff;\n  border: none;\n  border-radius: 6px;\n  padding: 2px 7px;\n  font-size: 13px;\n  cursor: pointer;\n  line-height: 1.3;\n}\n\n.ceep2-settings-btn:hover {\n  background: rgba(255, 255, 255, 0.3);\n}\n\n.ceep2-settings-pane {\n  padding: 10px 14px;\n  background: #f8fafc;\n  border-bottom: 1px solid #e2e8f0;\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  max-height: 58vh;\n  overflow-y: auto;\n}\n\n.ceep2-settings-pane.hidden {\n  display: none;\n}\n\n.ceep2-checks-grid {\n  display: grid;\n  grid-template-columns: 1fr 1fr;\n  gap: 4px 8px;\n  font-size: 11px;\n}\n\n.ceep2-checks-grid label {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n  margin: 0;\n  font-weight: 400;\n}\n\n.ceep2-body {\n  padding: 12px 14px;\n  overflow-y: auto;\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n}\n\n.ceep2-field {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n}\n\n.ceep2-row {\n  display: grid;\n  grid-template-columns: 1fr 1fr;\n  gap: 8px;\n}\n\n.ceep2-label {\n  font-weight: 600;\n  font-size: 12px;\n  color: #374151;\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n}\n\n.ceep2-input,\n.ceep2-select,\n.ceep2-textarea {\n  width: 100%;\n  border: 1px solid #cbd5e1;\n  border-radius: 6px;\n  padding: 6px 8px;\n  font-size: 12px;\n  font-family: inherit;\n  color: #111827;\n  background: #fff;\n}\n\n.ceep2-textarea {\n  resize: vertical;\n  line-height: 1.45;\n}\n\n.ceep2-input:focus,\n.ceep2-select:focus,\n.ceep2-textarea:focus {\n  outline: none;\n  border-color: #0f766e;\n  box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.15);\n}\n\n.ceep2-btn-row {\n  display: flex;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n\n.ceep2-btn {\n  border: none;\n  border-radius: 6px;\n  padding: 7px 12px;\n  font-size: 12px;\n  font-weight: 600;\n  cursor: pointer;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 4px;\n}\n\n.ceep2-btn-primary {\n  background: #0f766e;\n  color: #fff;\n  flex: 1;\n}\n\n.ceep2-btn-primary:hover {\n  background: #0d9488;\n}\n\n.ceep2-btn-secondary {\n  background: #2563eb;\n  color: #fff;\n  flex: 1;\n}\n\n.ceep2-btn-secondary:hover {\n  background: #1d4ed8;\n}\n\n.ceep2-btn-ghost {\n  background: #f1f5f9;\n  color: #334155;\n  border: 1px solid #cbd5e1;\n}\n\n.ceep2-btn-ghost:hover {\n  background: #e2e8f0;\n}\n\n.ceep2-checkbox-line {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  font-size: 12px;\n  color: #374151;\n}\n\n.ceep2-status {\n  padding: 8px 10px;\n  border-radius: 6px;\n  font-size: 12px;\n  line-height: 1.4;\n  background: #f8fafc;\n  border: 1px solid #e2e8f0;\n  color: #334155;\n  white-space: pre-wrap;\n}\n\n.ceep2-status.ok {\n  background: #ecfdf5;\n  border-color: #a7f3d0;\n  color: #065f46;\n}\n\n.ceep2-status.warn {\n  background: #fffbeb;\n  border-color: #fde68a;\n  color: #92400e;\n}\n\n.ceep2-status.err {\n  background: #fef2f2;\n  border-color: #fecaca;\n  color: #991b1b;\n}\n\n.ceep2-hint {\n  font-size: 11px;\n  color: #6b7280;\n  line-height: 1.35;\n}\n\n@media (max-width: 600px) {\n  #ceep2-autofill-root {\n    top: 56px;\n  }\n  .ceep2-row {\n    grid-template-columns: 1fr;\n  }\n  .ceep2-input,\n  .ceep2-select,\n  .ceep2-textarea,\n  .ceep2-btn {\n    font-size: 14px;\n  }\n}\n";
+  var css = "#ceep2-autofill-root {\n  position: fixed;\n  top: 76px;\n  right: 0;\n  z-index: 999999;\n  font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Microsoft JhengHei\", sans-serif;\n  font-size: 13px;\n  color: #1f2937;\n}\n\n#ceep2-autofill-root * {\n  box-sizing: border-box;\n}\n\n.ceep2-toggle-tab {\n  position: absolute;\n  left: -40px;\n  top: 12px;\n  width: 40px;\n  padding: 12px 6px;\n  background: #0f766e;\n  color: #fff;\n  border: none;\n  border-radius: 8px 0 0 8px;\n  cursor: pointer;\n  writing-mode: vertical-rl;\n  text-orientation: upright;\n  letter-spacing: 2px;\n  font-weight: 600;\n  box-shadow: -2px 2px 8px rgba(0, 0, 0, 0.2);\n}\n\n.ceep2-toggle-tab:hover {\n  background: #0d9488;\n}\n\n.ceep2-drawer {\n  width: min(380px, calc(100vw - 44px));\n  max-height: calc(100dvh - 88px);\n  background: #ffffff;\n  border: 1px solid #d1d5db;\n  border-right: none;\n  border-radius: 10px 0 0 10px;\n  box-shadow: -4px 4px 20px rgba(0, 0, 0, 0.16);\n  display: flex;\n  flex-direction: column;\n  transition: transform 0.2s ease;\n}\n\n#ceep2-autofill-root.collapsed .ceep2-drawer {\n  display: none;\n}\n\n.ceep2-header {\n  padding: 10px 14px;\n  background: #0f766e;\n  color: #fff;\n  border-radius: 10px 0 0 0;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  flex-shrink: 0;\n}\n\n.ceep2-title {\n  font-weight: 700;\n  font-size: 14px;\n}\n\n.ceep2-badge {\n  background: rgba(255, 255, 255, 0.2);\n  padding: 2px 8px;\n  border-radius: 999px;\n  font-size: 11px;\n  white-space: nowrap;\n}\n\n.ceep2-header-right {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n}\n\n.ceep2-settings-btn {\n  background: rgba(255, 255, 255, 0.18);\n  color: #fff;\n  border: none;\n  border-radius: 6px;\n  padding: 2px 7px;\n  font-size: 13px;\n  cursor: pointer;\n  line-height: 1.3;\n}\n\n.ceep2-settings-btn:hover {\n  background: rgba(255, 255, 255, 0.3);\n}\n\n.ceep2-hidden {\n  display: none !important;\n}\n\n.ceep2-settings-pane {\n  padding: 12px 14px;\n  background: #f8fafc;\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  flex: 1;\n  min-height: 0;\n  overflow-y: auto;\n}\n\n.ceep2-drop-active {\n  outline: 2px dashed #0f766e !important;\n  outline-offset: -3px;\n  background: #f0fdfa !important;\n}\n\n#ceep2-autofill-root input[type=\"checkbox\"] {\n  display: inline-block !important;\n  opacity: 1 !important;\n  position: static !important;\n  width: 15px !important;\n  height: 15px !important;\n  margin: 0 !important;\n  appearance: auto !important;\n  -webkit-appearance: checkbox !important;\n  pointer-events: auto !important;\n}\n\n#ceep2-autofill-root select.ceep2-select {\n  display: block !important;\n  opacity: 1 !important;\n  height: auto !important;\n  min-height: 30px !important;\n  appearance: auto !important;\n  pointer-events: auto !important;\n}\n\n#ceep2-autofill-root input[type=\"text\"],\n#ceep2-autofill-root input[type=\"password\"],\n#ceep2-autofill-root input[type=\"date\"],\n#ceep2-autofill-root textarea,\n#ceep2-autofill-root button {\n  pointer-events: auto !important;\n  opacity: 1 !important;\n}\n\n.ceep2-checks-grid {\n  display: grid;\n  grid-template-columns: 1fr 1fr;\n  gap: 4px 8px;\n  font-size: 11px;\n}\n\n.ceep2-checks-grid label {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n  margin: 0;\n  font-weight: 400;\n}\n\n.ceep2-body {\n  padding: 12px 14px;\n  overflow-y: auto;\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n}\n\n.ceep2-field {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n}\n\n.ceep2-row {\n  display: grid;\n  grid-template-columns: 1fr 1fr;\n  gap: 8px;\n}\n\n.ceep2-label {\n  font-weight: 600;\n  font-size: 12px;\n  color: #374151;\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n}\n\n.ceep2-input,\n.ceep2-select,\n.ceep2-textarea {\n  width: 100%;\n  border: 1px solid #cbd5e1;\n  border-radius: 6px;\n  padding: 6px 8px;\n  font-size: 12px;\n  font-family: inherit;\n  color: #111827;\n  background: #fff;\n}\n\n.ceep2-textarea {\n  resize: vertical;\n  line-height: 1.45;\n}\n\n.ceep2-input:focus,\n.ceep2-select:focus,\n.ceep2-textarea:focus {\n  outline: none;\n  border-color: #0f766e;\n  box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.15);\n}\n\n.ceep2-btn-row {\n  display: flex;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n\n.ceep2-btn {\n  border: none;\n  border-radius: 6px;\n  padding: 7px 12px;\n  font-size: 12px;\n  font-weight: 600;\n  cursor: pointer;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 4px;\n}\n\n.ceep2-btn-primary {\n  background: #0f766e;\n  color: #fff;\n  flex: 1;\n}\n\n.ceep2-btn-primary:hover {\n  background: #0d9488;\n}\n\n.ceep2-btn-secondary {\n  background: #2563eb;\n  color: #fff;\n  flex: 1;\n}\n\n.ceep2-btn-secondary:hover {\n  background: #1d4ed8;\n}\n\n.ceep2-btn-ghost {\n  background: #f1f5f9;\n  color: #334155;\n  border: 1px solid #cbd5e1;\n}\n\n.ceep2-btn-ghost:hover {\n  background: #e2e8f0;\n}\n\n.ceep2-checkbox-line {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  font-size: 12px;\n  color: #374151;\n}\n\n.ceep2-status {\n  padding: 8px 10px;\n  border-radius: 6px;\n  font-size: 12px;\n  line-height: 1.4;\n  background: #f8fafc;\n  border: 1px solid #e2e8f0;\n  color: #334155;\n  white-space: pre-wrap;\n}\n\n.ceep2-status.ok {\n  background: #ecfdf5;\n  border-color: #a7f3d0;\n  color: #065f46;\n}\n\n.ceep2-status.warn {\n  background: #fffbeb;\n  border-color: #fde68a;\n  color: #92400e;\n}\n\n.ceep2-status.err {\n  background: #fef2f2;\n  border-color: #fecaca;\n  color: #991b1b;\n}\n\n.ceep2-hint {\n  font-size: 11px;\n  color: #6b7280;\n  line-height: 1.35;\n}\n\n@media (max-width: 600px) {\n  #ceep2-autofill-root {\n    top: 56px;\n  }\n  .ceep2-row {\n    grid-template-columns: 1fr;\n  }\n  .ceep2-input,\n  .ceep2-select,\n  .ceep2-textarea,\n  .ceep2-btn {\n    font-size: 14px;\n  }\n}\n";
   if (typeof GM_addStyle === 'function') {
     GM_addStyle(css);
   } else {
@@ -1110,6 +1110,7 @@
     departments: ['8'], // Pedo
     location: '牙科部兒童牙科',
     bedNo: '門診（兒童牙科）',
+    autoInferDept: true,
     teachingTopics: ['1', '3', '4'], // 全人口腔照護, 鑑別診斷, 治療計畫
     feedbackDuration: '1', // 30分
     coreCompetencies: ['1', '2', '4'], // 病人照護, 醫學知識, 人際關係及溝通技巧
@@ -1382,7 +1383,15 @@
     const formType = info?.formType || 'UNKNOWN';
 
     const stored = await getStorage(['ceep2Defaults', 'ceep2RawNotes', 'ceep2LastCaseIdx']);
-    const settings = { ...DEFAULT_SETTINGS, ...(stored.ceep2Defaults || {}) };
+    let rawDefaults = stored.ceep2Defaults;
+    if (typeof rawDefaults === 'string') {
+      try { rawDefaults = JSON.parse(rawDefaults); } catch (_e) { rawDefaults = {}; }
+    }
+    const settings = { ...DEFAULT_SETTINGS, ...(rawDefaults && typeof rawDefaults === 'object' ? rawDefaults : {}) };
+    if (!Array.isArray(settings.departments) || !settings.departments.length) settings.departments = ['8'];
+    if (!Array.isArray(settings.teachingTopics)) settings.teachingTopics = DEFAULT_SETTINGS.teachingTopics;
+    if (!Array.isArray(settings.coreCompetencies)) settings.coreCompetencies = DEFAULT_SETTINGS.coreCompetencies;
+    if (typeof settings.autoInferDept !== 'boolean') settings.autoInferDept = true;
     let rawNotes = stored.ceep2RawNotes || '';
     let parsedCases = [];
     let selectedIdx = Number.isInteger(stored.ceep2LastCaseIdx) ? stored.ceep2LastCaseIdx : 0;
@@ -1392,6 +1401,8 @@
     if (formType === 'UNKNOWN' || window.innerWidth <= 600) {
       root.classList.add('collapsed');
     }
+    root.addEventListener('keydown', (e) => e.stopPropagation());
+    root.addEventListener('mousedown', (e) => e.stopPropagation());
 
     const tabBtn = document.createElement('button');
     tabBtn.type = 'button';
@@ -1425,13 +1436,13 @@
     drawer.className = 'ceep2-drawer';
     drawer.innerHTML = `
       <div class="ceep2-header">
-        <span class="ceep2-title">LAZY CEEP v1.1.3</span>
+        <span class="ceep2-title">LAZY CEEP v1.1.4</span>
         <div class="ceep2-header-right">
           <span class="ceep2-badge">${FORM_LABELS[formType] || formType}</span>
           <button type="button" class="ceep2-settings-btn" id="ceep2-settings-toggle" title="預設值與 API 設定">⚙</button>
         </div>
       </div>
-      <div class="ceep2-settings-pane hidden" id="ceep2-settings-pane">
+      <div class="ceep2-settings-pane ceep2-hidden" id="ceep2-settings-pane">
         <div class="ceep2-row">
           <div class="ceep2-field">
             <label class="ceep2-label">預設科部</label>
@@ -1456,6 +1467,10 @@
             </select>
           </div>
         </div>
+        <label class="ceep2-checkbox-line">
+          <input type="checkbox" id="ceep2-set-autoinfer" ${settings.autoInferDept !== false ? 'checked' : ''}>
+          依病歷自動推斷科部／地點（取消勾選則固定使用上方預設值）
+        </label>
         <div class="ceep2-field">
           <label class="ceep2-label">預設教學內容（複選）</label>
           <div class="ceep2-checks-grid" id="ceep2-set-topics">
@@ -1472,7 +1487,11 @@
           <label class="ceep2-label">Gemini API Key（選填）</label>
           <input type="password" class="ceep2-input" id="ceep2-set-apikey" value="${settings.geminiApiKey || ''}" placeholder="留空則使用離線心得範本">
         </div>
-        <button type="button" class="ceep2-btn ceep2-btn-primary" id="ceep2-save-settings-btn">儲存預設設定</button>
+        <div class="ceep2-btn-row">
+          <button type="button" class="ceep2-btn ceep2-btn-primary" id="ceep2-save-settings-btn">儲存預設設定</button>
+          <button type="button" class="ceep2-btn ceep2-btn-ghost" id="ceep2-close-settings-btn">返回</button>
+        </div>
+        <div class="ceep2-status ceep2-hidden" id="ceep2-settings-status"></div>
       </div>
       <div class="ceep2-body" id="ceep2-body"></div>
     `;
@@ -1481,14 +1500,28 @@
     root.appendChild(drawer);
     document.body.appendChild(root);
 
+    const body = drawer.querySelector('#ceep2-body');
     const settingsPane = drawer.querySelector('#ceep2-settings-pane');
-    drawer.querySelector('#ceep2-settings-toggle').addEventListener('click', () => {
-      settingsPane.classList.toggle('hidden');
-    });
+    const settingsStatus = drawer.querySelector('#ceep2-settings-status');
+
+    function toggleSettingsPane(forceOpen) {
+      const willOpen = typeof forceOpen === 'boolean' ? forceOpen : settingsPane.classList.contains('ceep2-hidden');
+      if (willOpen) {
+        settingsPane.classList.remove('ceep2-hidden');
+        body.classList.add('ceep2-hidden');
+      } else {
+        settingsPane.classList.add('ceep2-hidden');
+        body.classList.remove('ceep2-hidden');
+      }
+    }
+
+    drawer.querySelector('#ceep2-settings-toggle').addEventListener('click', () => toggleSettingsPane());
+    drawer.querySelector('#ceep2-close-settings-btn').addEventListener('click', () => toggleSettingsPane(false));
     drawer.querySelector('#ceep2-save-settings-btn').addEventListener('click', async () => {
       settings.departments = [drawer.querySelector('#ceep2-set-dept').value];
       settings.location = drawer.querySelector('#ceep2-set-location').value.trim() || '牙科部兒童牙科';
       settings.bedNo = drawer.querySelector('#ceep2-set-bedno').value.trim() || '門診（兒童牙科）';
+      settings.autoInferDept = drawer.querySelector('#ceep2-set-autoinfer').checked;
       settings.feedbackDuration = drawer.querySelector('#ceep2-set-duration').value;
       settings.teachingTopics = Array.from(drawer.querySelectorAll('#ceep2-set-topics input:checked')).map((el) => el.value);
       settings.coreCompetencies = Array.from(drawer.querySelectorAll('#ceep2-set-competencies input:checked')).map((el) => el.value);
@@ -1502,11 +1535,11 @@
       if (locIn) locIn.value = settings.location;
       if (bedIn) bedIn.value = settings.bedNo;
 
-      settingsPane.classList.add('hidden');
+      settingsStatus.className = 'ceep2-status ok';
+      settingsStatus.textContent = '設定已儲存！';
+      toggleSettingsPane(false);
       setStatus('設定已儲存！', 'ok');
     });
-
-    const body = drawer.querySelector('#ceep2-body');
 
     function setStatus(text, kind = '') {
       const box = body.querySelector('#ceep2-status');
@@ -1564,16 +1597,14 @@
     body.innerHTML = `
       <div class="ceep2-field">
         <div class="ceep2-label">
-          <span>病歷資料（貼上或匯入多個 .txt）</span>
+          <span>病歷資料（貼上、匯入或拖曳 .txt）</span>
           <div style="display:flex;gap:4px;">
-            <label class="ceep2-btn ceep2-btn-ghost" style="padding:2px 8px;font-size:11px;cursor:pointer;">
-              匯入 .txt
-              <input type="file" id="ceep2-file-input" accept=".txt" multiple style="display:none;">
-            </label>
+            <button type="button" class="ceep2-btn ceep2-btn-ghost" id="ceep2-import-btn" style="padding:2px 8px;font-size:11px;">匯入 .txt</button>
+            <input type="file" id="ceep2-file-input" accept=".txt,text/plain" multiple style="position:fixed;left:-9999px;opacity:0;width:1px;height:1px;">
             <button type="button" class="ceep2-btn ceep2-btn-ghost" id="ceep2-clear-btn" style="padding:2px 8px;font-size:11px;">清空</button>
           </div>
         </div>
-        <textarea class="ceep2-textarea" id="ceep2-raw-notes" rows="4" placeholder="貼上像 pedo minimal.txt 的病歷內容（支援多筆個案或多檔匯入）..."></textarea>
+        <textarea class="ceep2-textarea" id="ceep2-raw-notes" rows="4" placeholder="貼上病歷文字，或直接拖曳 .txt 檔丟進來（支援多檔 / Big5 / UTF-8）..."></textarea>
       </div>
 
       <div class="ceep2-field">
@@ -1701,14 +1732,20 @@
       if (signerEl) {
         signerEl.value = c.vsName || '';
       }
-      const inferred = window.CEEP2Parser.inferDepartment ? window.CEEP2Parser.inferDepartment(c) : null;
+      const deptSelect = body.querySelector('#ceep2-dept');
+      const locInput = body.querySelector('#ceep2-location');
+      const bedInput = body.querySelector('#ceep2-bedno');
+      const inferred = settings.autoInferDept !== false && window.CEEP2Parser.inferDepartment
+        ? window.CEEP2Parser.inferDepartment(c)
+        : null;
       if (inferred) {
-        const deptSelect = body.querySelector('#ceep2-dept');
-        const locInput = body.querySelector('#ceep2-location');
-        const bedInput = body.querySelector('#ceep2-bedno');
         if (deptSelect) deptSelect.value = inferred.deptCode;
         if (locInput) locInput.value = inferred.location;
         if (bedInput) bedInput.value = inferred.bedNo;
+      } else {
+        if (deptSelect && settings.departments[0]) deptSelect.value = settings.departments[0];
+        if (locInput) locInput.value = settings.location;
+        if (bedInput) bedInput.value = settings.bedNo || '門診（兒童牙科）';
       }
       refreshReflectionForCurrent(false);
     }
@@ -1745,8 +1782,8 @@
       reparseRawNotes(rawNotes);
     });
 
-    body.querySelector('#ceep2-file-input').addEventListener('change', async (e) => {
-      const files = Array.from((e.target.files) || []);
+    async function importTxtFiles(fileList) {
+      const files = Array.from(fileList || []);
       if (!files.length) return;
       const results = await Promise.all(
         files.map(
@@ -1790,7 +1827,44 @@
       reparseRawNotes(rawNotes);
       const encInfo = results.map((r) => `${r.name}: ${r.enc}`).join('、');
       setStatus(`已匯入 ${files.length} 個檔案（${encInfo}），共 ${parsedCases.length} 筆個案。`, 'ok');
+    }
+
+    const fileInputEl = body.querySelector('#ceep2-file-input');
+    body.querySelector('#ceep2-import-btn').addEventListener('click', () => {
+      fileInputEl.click();
+    });
+    fileInputEl.addEventListener('change', async (e) => {
+      await importTxtFiles(e.target.files);
       e.target.value = '';
+    });
+
+    [drawer, rawEl].forEach((dropZone) => {
+      dropZone.addEventListener('dragenter', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        rawEl.classList.add('ceep2-drop-active');
+      });
+      dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        rawEl.classList.add('ceep2-drop-active');
+      });
+      dropZone.addEventListener('dragleave', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!drawer.contains(e.relatedTarget)) {
+          rawEl.classList.remove('ceep2-drop-active');
+        }
+      });
+      dropZone.addEventListener('drop', async (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        rawEl.classList.remove('ceep2-drop-active');
+        const files = e.dataTransfer && e.dataTransfer.files;
+        if (files && files.length) {
+          await importTxtFiles(files);
+        }
+      });
     });
 
     body.querySelector('#ceep2-clear-btn').addEventListener('click', () => {

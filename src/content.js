@@ -9,6 +9,7 @@
     departments: ['8'], // Pedo
     location: '牙科部兒童牙科',
     bedNo: '門診（兒童牙科）',
+    autoInferDept: true,
     teachingTopics: ['1', '3', '4'], // 全人口腔照護, 鑑別診斷, 治療計畫
     feedbackDuration: '1', // 30分
     coreCompetencies: ['1', '2', '4'], // 病人照護, 醫學知識, 人際關係及溝通技巧
@@ -281,7 +282,15 @@
     const formType = info?.formType || 'UNKNOWN';
 
     const stored = await getStorage(['ceep2Defaults', 'ceep2RawNotes', 'ceep2LastCaseIdx']);
-    const settings = { ...DEFAULT_SETTINGS, ...(stored.ceep2Defaults || {}) };
+    let rawDefaults = stored.ceep2Defaults;
+    if (typeof rawDefaults === 'string') {
+      try { rawDefaults = JSON.parse(rawDefaults); } catch (_e) { rawDefaults = {}; }
+    }
+    const settings = { ...DEFAULT_SETTINGS, ...(rawDefaults && typeof rawDefaults === 'object' ? rawDefaults : {}) };
+    if (!Array.isArray(settings.departments) || !settings.departments.length) settings.departments = ['8'];
+    if (!Array.isArray(settings.teachingTopics)) settings.teachingTopics = DEFAULT_SETTINGS.teachingTopics;
+    if (!Array.isArray(settings.coreCompetencies)) settings.coreCompetencies = DEFAULT_SETTINGS.coreCompetencies;
+    if (typeof settings.autoInferDept !== 'boolean') settings.autoInferDept = true;
     let rawNotes = stored.ceep2RawNotes || '';
     let parsedCases = [];
     let selectedIdx = Number.isInteger(stored.ceep2LastCaseIdx) ? stored.ceep2LastCaseIdx : 0;
@@ -291,6 +300,8 @@
     if (formType === 'UNKNOWN' || window.innerWidth <= 600) {
       root.classList.add('collapsed');
     }
+    root.addEventListener('keydown', (e) => e.stopPropagation());
+    root.addEventListener('mousedown', (e) => e.stopPropagation());
 
     const tabBtn = document.createElement('button');
     tabBtn.type = 'button';
@@ -324,13 +335,13 @@
     drawer.className = 'ceep2-drawer';
     drawer.innerHTML = `
       <div class="ceep2-header">
-        <span class="ceep2-title">LAZY CEEP v1.1.3</span>
+        <span class="ceep2-title">LAZY CEEP v1.1.4</span>
         <div class="ceep2-header-right">
           <span class="ceep2-badge">${FORM_LABELS[formType] || formType}</span>
           <button type="button" class="ceep2-settings-btn" id="ceep2-settings-toggle" title="預設值與 API 設定">⚙</button>
         </div>
       </div>
-      <div class="ceep2-settings-pane hidden" id="ceep2-settings-pane">
+      <div class="ceep2-settings-pane ceep2-hidden" id="ceep2-settings-pane">
         <div class="ceep2-row">
           <div class="ceep2-field">
             <label class="ceep2-label">預設科部</label>
@@ -355,6 +366,10 @@
             </select>
           </div>
         </div>
+        <label class="ceep2-checkbox-line">
+          <input type="checkbox" id="ceep2-set-autoinfer" ${settings.autoInferDept !== false ? 'checked' : ''}>
+          依病歷自動推斷科部／地點（取消勾選則固定使用上方預設值）
+        </label>
         <div class="ceep2-field">
           <label class="ceep2-label">預設教學內容（複選）</label>
           <div class="ceep2-checks-grid" id="ceep2-set-topics">
@@ -371,7 +386,11 @@
           <label class="ceep2-label">Gemini API Key（選填）</label>
           <input type="password" class="ceep2-input" id="ceep2-set-apikey" value="${settings.geminiApiKey || ''}" placeholder="留空則使用離線心得範本">
         </div>
-        <button type="button" class="ceep2-btn ceep2-btn-primary" id="ceep2-save-settings-btn">儲存預設設定</button>
+        <div class="ceep2-btn-row">
+          <button type="button" class="ceep2-btn ceep2-btn-primary" id="ceep2-save-settings-btn">儲存預設設定</button>
+          <button type="button" class="ceep2-btn ceep2-btn-ghost" id="ceep2-close-settings-btn">返回</button>
+        </div>
+        <div class="ceep2-status ceep2-hidden" id="ceep2-settings-status"></div>
       </div>
       <div class="ceep2-body" id="ceep2-body"></div>
     `;
@@ -380,14 +399,28 @@
     root.appendChild(drawer);
     document.body.appendChild(root);
 
+    const body = drawer.querySelector('#ceep2-body');
     const settingsPane = drawer.querySelector('#ceep2-settings-pane');
-    drawer.querySelector('#ceep2-settings-toggle').addEventListener('click', () => {
-      settingsPane.classList.toggle('hidden');
-    });
+    const settingsStatus = drawer.querySelector('#ceep2-settings-status');
+
+    function toggleSettingsPane(forceOpen) {
+      const willOpen = typeof forceOpen === 'boolean' ? forceOpen : settingsPane.classList.contains('ceep2-hidden');
+      if (willOpen) {
+        settingsPane.classList.remove('ceep2-hidden');
+        body.classList.add('ceep2-hidden');
+      } else {
+        settingsPane.classList.add('ceep2-hidden');
+        body.classList.remove('ceep2-hidden');
+      }
+    }
+
+    drawer.querySelector('#ceep2-settings-toggle').addEventListener('click', () => toggleSettingsPane());
+    drawer.querySelector('#ceep2-close-settings-btn').addEventListener('click', () => toggleSettingsPane(false));
     drawer.querySelector('#ceep2-save-settings-btn').addEventListener('click', async () => {
       settings.departments = [drawer.querySelector('#ceep2-set-dept').value];
       settings.location = drawer.querySelector('#ceep2-set-location').value.trim() || '牙科部兒童牙科';
       settings.bedNo = drawer.querySelector('#ceep2-set-bedno').value.trim() || '門診（兒童牙科）';
+      settings.autoInferDept = drawer.querySelector('#ceep2-set-autoinfer').checked;
       settings.feedbackDuration = drawer.querySelector('#ceep2-set-duration').value;
       settings.teachingTopics = Array.from(drawer.querySelectorAll('#ceep2-set-topics input:checked')).map((el) => el.value);
       settings.coreCompetencies = Array.from(drawer.querySelectorAll('#ceep2-set-competencies input:checked')).map((el) => el.value);
@@ -401,11 +434,11 @@
       if (locIn) locIn.value = settings.location;
       if (bedIn) bedIn.value = settings.bedNo;
 
-      settingsPane.classList.add('hidden');
+      settingsStatus.className = 'ceep2-status ok';
+      settingsStatus.textContent = '設定已儲存！';
+      toggleSettingsPane(false);
       setStatus('設定已儲存！', 'ok');
     });
-
-    const body = drawer.querySelector('#ceep2-body');
 
     function setStatus(text, kind = '') {
       const box = body.querySelector('#ceep2-status');
@@ -463,16 +496,14 @@
     body.innerHTML = `
       <div class="ceep2-field">
         <div class="ceep2-label">
-          <span>病歷資料（貼上或匯入多個 .txt）</span>
+          <span>病歷資料（貼上、匯入或拖曳 .txt）</span>
           <div style="display:flex;gap:4px;">
-            <label class="ceep2-btn ceep2-btn-ghost" style="padding:2px 8px;font-size:11px;cursor:pointer;">
-              匯入 .txt
-              <input type="file" id="ceep2-file-input" accept=".txt" multiple style="display:none;">
-            </label>
+            <button type="button" class="ceep2-btn ceep2-btn-ghost" id="ceep2-import-btn" style="padding:2px 8px;font-size:11px;">匯入 .txt</button>
+            <input type="file" id="ceep2-file-input" accept=".txt,text/plain" multiple style="position:fixed;left:-9999px;opacity:0;width:1px;height:1px;">
             <button type="button" class="ceep2-btn ceep2-btn-ghost" id="ceep2-clear-btn" style="padding:2px 8px;font-size:11px;">清空</button>
           </div>
         </div>
-        <textarea class="ceep2-textarea" id="ceep2-raw-notes" rows="4" placeholder="貼上像 pedo minimal.txt 的病歷內容（支援多筆個案或多檔匯入）..."></textarea>
+        <textarea class="ceep2-textarea" id="ceep2-raw-notes" rows="4" placeholder="貼上病歷文字，或直接拖曳 .txt 檔丟進來（支援多檔 / Big5 / UTF-8）..."></textarea>
       </div>
 
       <div class="ceep2-field">
@@ -600,14 +631,20 @@
       if (signerEl) {
         signerEl.value = c.vsName || '';
       }
-      const inferred = window.CEEP2Parser.inferDepartment ? window.CEEP2Parser.inferDepartment(c) : null;
+      const deptSelect = body.querySelector('#ceep2-dept');
+      const locInput = body.querySelector('#ceep2-location');
+      const bedInput = body.querySelector('#ceep2-bedno');
+      const inferred = settings.autoInferDept !== false && window.CEEP2Parser.inferDepartment
+        ? window.CEEP2Parser.inferDepartment(c)
+        : null;
       if (inferred) {
-        const deptSelect = body.querySelector('#ceep2-dept');
-        const locInput = body.querySelector('#ceep2-location');
-        const bedInput = body.querySelector('#ceep2-bedno');
         if (deptSelect) deptSelect.value = inferred.deptCode;
         if (locInput) locInput.value = inferred.location;
         if (bedInput) bedInput.value = inferred.bedNo;
+      } else {
+        if (deptSelect && settings.departments[0]) deptSelect.value = settings.departments[0];
+        if (locInput) locInput.value = settings.location;
+        if (bedInput) bedInput.value = settings.bedNo || '門診（兒童牙科）';
       }
       refreshReflectionForCurrent(false);
     }
@@ -644,8 +681,8 @@
       reparseRawNotes(rawNotes);
     });
 
-    body.querySelector('#ceep2-file-input').addEventListener('change', async (e) => {
-      const files = Array.from((e.target.files) || []);
+    async function importTxtFiles(fileList) {
+      const files = Array.from(fileList || []);
       if (!files.length) return;
       const results = await Promise.all(
         files.map(
@@ -689,7 +726,44 @@
       reparseRawNotes(rawNotes);
       const encInfo = results.map((r) => `${r.name}: ${r.enc}`).join('、');
       setStatus(`已匯入 ${files.length} 個檔案（${encInfo}），共 ${parsedCases.length} 筆個案。`, 'ok');
+    }
+
+    const fileInputEl = body.querySelector('#ceep2-file-input');
+    body.querySelector('#ceep2-import-btn').addEventListener('click', () => {
+      fileInputEl.click();
+    });
+    fileInputEl.addEventListener('change', async (e) => {
+      await importTxtFiles(e.target.files);
       e.target.value = '';
+    });
+
+    [drawer, rawEl].forEach((dropZone) => {
+      dropZone.addEventListener('dragenter', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        rawEl.classList.add('ceep2-drop-active');
+      });
+      dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        rawEl.classList.add('ceep2-drop-active');
+      });
+      dropZone.addEventListener('dragleave', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!drawer.contains(e.relatedTarget)) {
+          rawEl.classList.remove('ceep2-drop-active');
+        }
+      });
+      dropZone.addEventListener('drop', async (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        rawEl.classList.remove('ceep2-drop-active');
+        const files = e.dataTransfer && e.dataTransfer.files;
+        if (files && files.length) {
+          await importTxtFiles(files);
+        }
+      });
     });
 
     body.querySelector('#ceep2-clear-btn').addEventListener('click', () => {
